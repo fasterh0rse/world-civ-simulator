@@ -1,0 +1,13 @@
+{
+  "functionality": "cities",
+  "country": "CHN",
+  "records": [
+    {
+      "id": "sentinel-harbor",
+      "name": "Sentinel Harbor",
+      "population": 424242,
+      "lon": 121.47,
+      "lat": 31.23
+    }
+  ]
+}
