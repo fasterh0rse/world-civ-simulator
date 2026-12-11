@@ -1,7 +1,8 @@
-# usaciv: the United States as a strategy game, built from real data
+# World Civ Simulator: the world as a strategy game, built from real data
 
-**Live: [karpathy.ai/usaciv](https://karpathy.ai/usaciv)** · Source code:
-[usaciv-source.zip](https://karpathy.ai/usaciv/usaciv-source.zip) (also linked from the in-app help, `?`)
+**Live: [fasterh0rse.github.io/world-civ-simulator](https://fasterh0rse.github.io/world-civ-simulator/)** · Source code: [github.com/fasterh0rse/world-civ-simulator](https://github.com/fasterh0rse/world-civ-simulator) (also linked from the in-app help, `?`)
+
+Based on [usaciv](https://karpathy.ai/usaciv) by Andrej Karpathy (MIT).
 
 ![The lower 48 drawn as a 4X strategy map: painted hex terrain, rivers, state names and bronze city banners](docs/images/hero.jpg)
 
@@ -88,7 +89,7 @@ uv run python -m pipeline package      # → usaciv.zip: one file to upload
 ```
 
 `usaciv.zip` unzips to a `usaciv/` folder: `web/` without the dev pages, plus `usaciv-source.zip`: this whole project, minus downloads and
-caches, which the in-app help links to. If you publish your own copy, change the address `karpathy.ai/usaciv` in
+caches, which the in-app help links to. If you publish your own copy, change the address `fasterh0rse.github.io/world-civ-simulator` in
 `web/index.html` (the social-card tags), in `SITE_URL` in `web/js/app/share.js` (printed on share images) and in
 `web/dev/trailer/storyboard.js`.
 
