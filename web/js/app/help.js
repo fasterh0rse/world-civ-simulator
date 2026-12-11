@@ -31,7 +31,7 @@ const GLOBE_ROWS = [
   ["Explore", [
     [["Click land"], "Open that country"],
     [["/", `${MOD} K`], "Search countries"],
-    [["Zoom in"], "On the United States, China, Germany, Japan or the United Kingdom: cities, yields, lenses and layers"],
+    [["Zoom in"], "On a G20 country: cities, yields, lenses and layers"],
     [["Esc"], "Close help, search, Almanac, then the panel"],
   ]],
 ];

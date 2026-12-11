@@ -28,9 +28,13 @@ export const US_GRID = { radius: 25, cols: 117, rows: 90 };
 // the world is about 35,000 km. One cap covers every country that has detail.
 export const US_DETAIL_MAX_SPAN_KM = 11000;
 
-// The economies whose cities and statistics load on this map. Anyone else,
-// including India and France, stays a country outline.
-export const DETAIL_ISOS = ["USA", "CHN", "DEU", "JPN", "GBR"];
+// The economies whose cities and statistics load on this map. The G20 members
+// that are one country. The European Union and the African Union are not.
+// Anyone else, including Spain, stays a country outline.
+export const DETAIL_ISOS = [
+  "USA", "CHN", "DEU", "JPN", "GBR",
+  "ARG", "AUS", "BRA", "CAN", "FRA", "IND", "IDN", "ITA", "MEX", "RUS", "SAU", "ZAF", "KOR", "TUR",
+];
 
 const grids = new WeakMap();
 
@@ -253,7 +257,7 @@ export function detailActive(camera, world) {
       if (isUnitedStatesLand(world, grid.neighbour(cell, d))) return "USA";
     }
   }
-  // The other four open from their own coast, not from the land next door.
+  // The other economies open from their own coast, not from the land next door.
   if (cell < 0 || here) return null;
   let found = null;
   for (let d = 0; d < 6; d++) {

@@ -55,9 +55,9 @@ const DOUBLE_MS = 260;
 const SELECT_ANIM_MS = 33; // ~30 fps while a state's border highlight animates
 const isMobile = () => matchMedia("(max-width: 700px)").matches;
 
-// The page is always the world hex map. Cities and statistics for the United States,
-// China, Germany, Japan and the United Kingdom are fetched only while the camera is
-// zoomed into that one country (usDetail.js). Every other country stays an outline.
+// The page is always the world hex map. Cities and statistics for each G20 country
+// are fetched only while the camera is zoomed into that one country (usDetail.js).
+// Every other country stays an outline.
 async function main() {
   const world = await loadJSON("globe");
   installWorldGrid(world);
@@ -1289,7 +1289,7 @@ async function main() {
   // The `app` object handed to ext/*/install(app) and exposed as window.__app. See the README of this API in
   // app/api.js and the summary below; names here are a stable contract with the extensions in ext/.
   const dataLoads = new Map(); // "ISO:name" → Promise<data | null>
-  // Files the four economies actually ship. Anything else (counties, ACS citizens,
+  // Files the G20 economies actually ship. Anything else (counties, ACS citizens,
   // districts, FEMA) is omitted, so it is not requested.
   const COUNTRY_FILES = new Set([
     "cities", "states", "nation", "lenses", "sources", "resources",

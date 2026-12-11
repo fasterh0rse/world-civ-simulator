@@ -310,12 +310,56 @@ _PAIRS = (
     ("DEU", "Hamburg", True), ("DEU", "Munich", False),
     ("JPN", "Tokyo", True), ("JPN", "Nagano", False),
     ("GBR", "Liverpool", True), ("GBR", "Birmingham", False),
+    ("ARG", "Mar del Plata", True), ("ARG", "Cordoba", False),
+    ("AUS", "Melbourne", True), ("AUS", "Canberra", False),
+    ("BRA", "Rio de Janeiro", True), ("BRA", "Brasilia", False),
+    ("CAN", "Halifax", True), ("CAN", "Calgary", False),
+    ("FRA", "Nice", True), ("FRA", "Paris", False),
+    ("IND", "Chennai", True), ("IND", "Delhi", False),
+    ("IDN", "Jakarta", True), ("IDN", "Bandung", False),
+    ("ITA", "Naples", True), ("ITA", "Milan", False),
+    ("MEX", "Acapulco", True), ("MEX", "Mexico City", False),
+    ("RUS", "Krasnodar", True), ("RUS", "Moscow", False),
+    ("SAU", "Jeddah", True), ("SAU", "Riyadh", False),
+    ("ZAF", "Durban", True), ("ZAF", "Johannesburg", False),
+    ("KOR", "Ulsan", True), ("KOR", "Seoul", False),
+    ("TUR", "Istanbul", True), ("TUR", "Ankara", False),
 )
 _YIELD_KEYS = ("food", "production", "gold", "science", "culture")
+_DETAIL_ISOS = (
+    "USA", "CHN", "DEU", "JPN", "GBR",
+    "ARG", "AUS", "BRA", "CAN", "FRA", "IND", "IDN", "ITA", "MEX", "RUS", "SAU", "ZAF", "KOR", "TUR",
+)
+# Centre on that country's own land. west/east is a reading of the country,
+# not a frame of every overseas hex. Russia and France are wider than the
+# detail cap once those distant hexes are included, so the window stays local.
+_FRAMES = {
+    "ARG": (-64.18, -31.40, -73.0, -54.0),
+    "AUS": (149.13, -35.28, 113.0, 153.0),
+    "BRA": (-47.92, -15.78, -73.0, -35.0),
+    "CAN": (-114.08, 51.08, -140.0, -53.0),
+    "FRA": (2.35, 48.86, -5.0, 8.0),
+    "IND": (77.23, 28.67, 68.0, 97.0),
+    "IDN": (107.57, -6.95, 95.0, 141.0),
+    "ITA": (9.20, 45.47, 7.0, 18.0),
+    "MEX": (-99.13, 19.44, -117.0, -87.0),
+    "RUS": (37.61, 55.75, 30.0, 50.0),
+    "SAU": (46.72, 24.63, 35.0, 55.0),
+    "ZAF": (28.03, -26.17, 17.0, 32.0),
+    "KOR": (127.00, 37.57, 126.0, 130.0),
+    "TUR": (32.86, 39.93, 26.0, 44.0),
+}
+_PLACE_NAMES = {
+    "chn": "China", "deu": "Germany", "jpn": "Japan", "gbr": "United Kingdom",
+    "arg": "Argentina", "aus": "Australia", "bra": "Brazil", "can": "Canada",
+    "fra": "France", "ind": "India", "idn": "Indonesia", "ita": "Italy",
+    "mex": "Mexico", "rus": "Russia", "sau": "Saudi Arabia", "zaf": "South Africa",
+    "kor": "South Korea", "tur": "Turkey",
+}
 
 
 class EconomiesDetailTest(unittest.TestCase):
-    """China, Germany, Japan and the United Kingdom, through the shipped placement module."""
+    """G20 countries that are one country, through the shipped placement module."""
 
     @classmethod
     def setUpClass(cls):
@@ -360,9 +404,13 @@ class EconomiesDetailTest(unittest.TestCase):
             "DEU": cam(10.5, 51, deu_span),
             "JPN": cam(138, 36, jpn_span),
             "GBR": cam(-2, 53, gbr_span),
-            "france": cam(2.5, 47, us_span),
-            "franceChina": cam(2.5, 47, chn_span),
+            # Spain is not a G20 member. A view of its own land stays an outline.
+            "spain": cam(-3.7, 40.4, us_span),
+            "spainChina": cam(-3.7, 40.4, chn_span),
         }
+        for iso, (lon, lat, west, east) in _FRAMES.items():
+            span = abs(cls.proj.project(east, lat)[0] - cls.proj.project(west, lat)[0]) * 1.2
+            cameras[iso] = cam(lon, lat, min(span, 10000))
         pacific = cls.proj.project(-160, 0)
         payload = {
             "places": places,
@@ -438,32 +486,50 @@ process.stdout.write(JSON.stringify({ placed, us, pacific: pac, gates }));
         gates = self.out["gates"]
         self.assertIsNone(gates["world"])
         self.assertIsNone(gates["usWide"])
-        for iso in ("USA", "CHN", "DEU", "JPN", "GBR"):
-            self.assertEqual(gates[iso], iso)
-        self.assertIsNone(gates["france"])
-        self.assertIsNone(gates["franceChina"])
+        for iso in _DETAIL_ISOS:
+            self.assertEqual(gates[iso], iso, iso)
+        self.assertIsNone(gates["spain"])
+        self.assertIsNone(gates["spainChina"])
 
     def test_shipped_detail_reads_that_countrys_statistics(self):
         root = Path(__file__).resolve().parents[1]
         us_yields = self.us_nation["nation"]["yields"]
-        for iso in ("chn", "deu", "jpn", "gbr"):
+        seen = {tuple(us_yields[k] for k in _YIELD_KEYS): "USA"}
+        for iso in [code.lower() for code in _DETAIL_ISOS if code != "USA"]:
             base = root / "web/data/countries" / iso
             cities = json.loads((base / "cities.json").read_text())
+            states = json.loads((base / "states.json").read_text())
             nation = json.loads((base / "nation.json").read_text())
             lenses = json.loads((base / "lenses.json").read_text())
+            resources = json.loads((base / "resources.json").read_text())
             infra = json.loads((base / "infrastructure.json").read_text())
             military = json.loads((base / "military.json").read_text())
             wonders = json.loads((base / "wonders.json").read_text())
             trade = json.loads((base / "trade.json").read_text())
             self.assertTrue(cities, iso)
+            self.assertTrue(states, iso)
             self.assertNotEqual(nation.get("scope"), "world", iso)
+            place = _PLACE_NAMES[iso]
+            self.assertEqual(nation.get("place_name"), place, iso)
+            self.assertEqual(nation["nation"].get("name"), place, iso)
+            self.assertIn(place, nation.get("population_note") or "", iso)
+            self.assertIn(place, nation.get("unemployment_note") or "", iso)
+            foot = (nation.get("panel_foot") or "").lower()
+            for word in ("fips", "acs", "bea", "qcew", "faf5", "religion", "fema"):
+                self.assertIn(word, foot, f"{iso} {word}")
+            self.assertIsNotNone(nation["nation"].get("population"), iso)
+            self.assertIsNotNone(nation["nation"].get("unemployment"), iso)
             self.assertEqual([y["key"] for y in nation["yields"]], list(_YIELD_KEYS), iso)
             got = nation["nation"]["yields"]
             for key in _YIELD_KEYS:
                 self.assertIn(key, got, iso)
                 self.assertIsNotNone(got[key], f"{iso} {key}")
                 self.assertNotEqual(got[key], us_yields[key], f"{iso} {key}")
+            sig = tuple(got[k] for k in _YIELD_KEYS)
+            self.assertNotIn(sig, seen, f"{iso} repeats {seen.get(sig)}")
+            seen[sig] = iso.upper()
             self.assertGreaterEqual(len(lenses.get("lenses") or []), 1, iso)
+            self.assertTrue(resources.get("items"), iso)
             self.assertTrue(infra.get("roads"), iso)
             self.assertTrue(infra.get("rail"), iso)
             self.assertTrue(infra.get("ports"), iso)
@@ -510,7 +576,7 @@ const jpnSpan = Math.abs(at(145, 36).x - at(130, 36).x) * 1.2;
 const gbrSpan = Math.abs(at(1.5, 53).x - at(-6, 53).x) * 1.2;
 const cameras = {
   world: { x: globe.width / 2, y: globe.height / 2, spanKm: globe.width },
-  france: cam(2.5, 47, usSpan),
+  spain: cam(-3.7, 40.4, usSpan),
   USA: cam(-100, 39, usSpan),
   CHN: cam(104, 35, chnSpan),
   DEU: cam(10.5, 51, deuSpan),
@@ -533,7 +599,7 @@ const session = createDetailSession({
   decode: (_iso, raw) => snapshotDetail(raw),
 });
 const gates = {};
-for (const key of ["world", "france"]) {
+for (const key of ["world", "spain"]) {
   gates[key] = await session.sync(cameras[key], globe);
 }
 const opened = {};
@@ -693,7 +759,7 @@ process.stdout.write(JSON.stringify({
 
     def test_one_country_is_decoded_and_then_dropped(self):
         self.assertIsNone(self.out["gates"]["world"])
-        self.assertIsNone(self.out["gates"]["france"])
+        self.assertIsNone(self.out["gates"]["spain"])
         for iso in ("USA", "CHN", "DEU", "JPN", "GBR"):
             live = self.out["opened"][iso]
             self.assertEqual(live["iso"], iso)

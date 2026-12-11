@@ -6,7 +6,7 @@ import { statDefs, fmtStat } from "./yieldReport.js";
 export function renderTopbar(nation) {
   const el = document.getElementById("yields");
   if (nation?.scope === "world") {
-    el.innerHTML = `<span class="yield world-note" title="Zoom into the United States, China, Germany, Japan, or the United Kingdom for cities and yields">Terrain</span>`;
+    el.innerHTML = `<span class="yield world-note" title="Zoom into a G20 country for cities and yields">Terrain</span>`;
     document.getElementById("turn").textContent = nation.vintage || "";
     return;
   }

@@ -1,9 +1,13 @@
-"""Detail for China, Germany, Japan and the United Kingdom.
+"""Detail for the G20 countries other than the United States.
 
-The world map stays one hex grid. Each of these countries gets its own cities,
-yields, lenses and map layers, fetched only while the view is zoomed into that
-country. Every figure is a published statistic. United States files are not
-read except to copy the yield colours, and those numbers are not copied.
+The world map stays one hex grid. China, Germany, Japan, the United Kingdom,
+Argentina, Australia, Brazil, Canada, France, India, Indonesia, Italy, Mexico,
+Russia, Saudi Arabia, South Africa, South Korea and Turkey each get their own
+cities, yields, lenses and map layers, fetched only while the view is zoomed
+into that country. The European Union and the African Union are seats, not
+countries on this map, so they are not built. Every figure is a published
+statistic. United States files are not read except to copy the yield colours,
+and those numbers are not copied.
 
 Gold is World Bank GDP (NY.GDP.MKTP.CD). Food, Production, Science and Culture
 are ILO modelled employment in the ISIC sections that match those slots
@@ -31,9 +35,13 @@ from ..core.hexgrid import HexGrid
 from ..core.paths import RAW, WEB_DATA
 
 REQUIRES: list[str] = []
+_PACKS = (
+    "chn", "deu", "jpn", "gbr",
+    "arg", "aus", "bra", "can", "fra", "ind", "idn", "ita", "mex", "rus", "sau", "zaf", "kor", "tur",
+)
 PRODUCES = [
     f"countries/{iso}/{name}.json"
-    for iso in ("chn", "deu", "jpn", "gbr")
+    for iso in _PACKS
     for name in (
         "cities", "states", "nation", "lenses", "sources", "resources",
         "infrastructure", "military", "wonders", "trade",
@@ -42,36 +50,116 @@ PRODUCES = [
 
 SOURCE = "economies"
 NE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson"
-WB = "https://api.worldbank.org/v2/country/CHN;DEU;JPN;GBR/indicator"
-ILO = (
-    "https://rplumber.ilo.org/data/indicator?id=EMP_2EMP_SEX_ECO_NB_A"
-    "&ref_area=CHN+DEU+JPN+GBR&sex=SEX_T&timefrom=2024&timeto=2024&format=.csv"
+# One World Bank or ILO call for every member is long enough that a publisher
+# drops the tail. Each chunk is its own cached file. The figures are merged;
+# a missing member is an error, never a copy of another country.
+WB_GROUPS = (
+    "CHN;DEU;JPN;GBR",
+    "ARG;AUS;BRA;CAN;FRA;IND",
+    "IDN;ITA;MEX;RUS;SAU;ZAF",
+    "KOR;TUR",
 )
-COUNTRIES = ("CHN", "DEU", "JPN", "GBR")
-ISO2 = {"CHN": "CN", "DEU": "DE", "JPN": "JP", "GBR": "GB"}
-ADM0 = {"CHN": {"CHN"}, "DEU": {"DEU"}, "JPN": {"JPN"}, "GBR": {"GBR", "ENG", "SCT", "WLS", "NIR"}}
+ILO_GROUPS = (
+    "CHN+DEU+JPN+GBR",
+    "ARG+AUS+BRA+CAN+FRA+IND",
+    "IDN+ITA+MEX+RUS+SAU+ZAF",
+    "KOR+TUR",
+)
+COUNTRIES = (
+    "CHN", "DEU", "JPN", "GBR",
+    "ARG", "AUS", "BRA", "CAN", "FRA", "IND", "IDN", "ITA", "MEX", "RUS", "SAU", "ZAF", "KOR", "TUR",
+)
+ISO2 = {
+    "CHN": "CN", "DEU": "DE", "JPN": "JP", "GBR": "GB",
+    "ARG": "AR", "AUS": "AU", "BRA": "BR", "CAN": "CA", "FRA": "FR", "IND": "IN",
+    "IDN": "ID", "ITA": "IT", "MEX": "MX", "RUS": "RU", "SAU": "SA", "ZAF": "ZA",
+    "KOR": "KR", "TUR": "TR",
+}
+# Natural Earth gives the United Kingdom four admin-0 codes. The globe has one.
+ADM0 = {
+    "CHN": {"CHN"}, "DEU": {"DEU"}, "JPN": {"JPN"}, "GBR": {"GBR", "ENG", "SCT", "WLS", "NIR"},
+    "ARG": {"ARG"}, "AUS": {"AUS"}, "BRA": {"BRA"}, "CAN": {"CAN"}, "FRA": {"FRA"}, "IND": {"IND"},
+    "IDN": {"IDN"}, "ITA": {"ITA"}, "MEX": {"MEX"}, "RUS": {"RUS"}, "SAU": {"SAU"}, "ZAF": {"ZAF"},
+    "KOR": {"KOR"}, "TUR": {"TUR"},
+}
 BBOX = {
     "CHN": (73.0, 18.0, 135.0, 54.0),
     "DEU": (5.5, 47.0, 15.5, 55.5),
     "JPN": (128.0, 30.0, 146.5, 46.0),
     "GBR": (-8.8, 49.0, 2.0, 61.0),
+    "ARG": (-74.0, -56.0, -53.0, -21.0),
+    "AUS": (112.0, -44.0, 154.0, -10.0),
+    "BRA": (-74.0, -34.0, -34.0, 6.0),
+    "CAN": (-141.0, 41.0, -52.0, 84.0),
+    "FRA": (-5.5, 41.0, 10.0, 51.5),
+    "IND": (68.0, 6.0, 98.0, 36.0),
+    "IDN": (95.0, -11.0, 141.0, 6.0),
+    "ITA": (6.5, 36.5, 19.0, 47.5),
+    "MEX": (-118.0, 14.0, -86.0, 33.0),
+    # West of the antimeridian. The whole country is wider than the detail cap;
+    # this side still has the published roads and railroads.
+    "RUS": (19.0, 41.0, 180.0, 82.0),
+    "SAU": (34.0, 16.0, 56.0, 33.0),
+    "ZAF": (16.0, -35.0, 33.0, -22.0),
+    "KOR": (124.0, 33.0, 131.0, 39.0),
+    "TUR": (26.0, 36.0, 45.0, 42.5),
 }
 LEVEL = {
     "CHN": ("Province", "provinces"),
     "DEU": ("State", "states"),
     "JPN": ("Prefecture", "prefectures"),
     "GBR": ("Country", "countries"),
+    "ARG": ("Province", "provinces"),
+    "AUS": ("State", "states"),
+    "BRA": ("State", "states"),
+    "CAN": ("Province", "provinces"),
+    "FRA": ("Department", "departments"),
+    "IND": ("State", "states"),
+    "IDN": ("Province", "provinces"),
+    "ITA": ("Province", "provinces"),
+    "MEX": ("State", "states"),
+    "RUS": ("Region", "regions"),
+    "SAU": ("Region", "regions"),
+    "ZAF": ("Province", "provinces"),
+    "KOR": ("Province", "provinces"),
+    "TUR": ("Province", "provinces"),
 }
-PLACE = {"CHN": "China", "DEU": "Germany", "JPN": "Japan", "GBR": "United Kingdom"}
+PLACE = {
+    "CHN": "China", "DEU": "Germany", "JPN": "Japan", "GBR": "United Kingdom",
+    "ARG": "Argentina", "AUS": "Australia", "BRA": "Brazil", "CAN": "Canada",
+    "FRA": "France", "IND": "India", "IDN": "Indonesia", "ITA": "Italy",
+    "MEX": "Mexico", "RUS": "Russia", "SAU": "Saudi Arabia", "ZAF": "South Africa",
+    "KOR": "South Korea", "TUR": "Turkey",
+}
 CAPITAL = {
     "CHN": (116.4074, 39.9042),
     "DEU": (13.4050, 52.5200),
     "JPN": (139.6917, 35.6895),
     "GBR": (-0.1276, 51.5072),
+    "ARG": (-58.3816, -34.6037),
+    "AUS": (149.1300, -35.2809),
+    "BRA": (-47.8825, -15.7942),
+    "CAN": (-75.6972, 45.4215),
+    "FRA": (2.3522, 48.8566),
+    "IND": (77.2090, 28.6139),
+    "IDN": (106.8456, -6.2088),
+    "ITA": (12.4964, 41.9028),
+    "MEX": (-99.1332, 19.4326),
+    "RUS": (37.6173, 55.7558),
+    "SAU": (46.6753, 24.7136),
+    "ZAF": (28.1881, -25.7461),
+    "KOR": (126.9780, 37.5665),
+    "TUR": (32.8597, 39.9334),
 }
-# UN Comtrade reporter codes, and partner capitals used only as the end of a
-# drawing-aid arc. The export value is the published figure; the line is not a route.
-REPORTER = {"CHN": 156, "DEU": 276, "JPN": 392, "GBR": 826}
+# UN Comtrade reporter codes. India is 699 in the public preview, not ISO 356.
+# Partner capitals are only the end of a drawing-aid arc. The export value is
+# the published figure; the line is not a route.
+REPORTER = {
+    "CHN": 156, "DEU": 276, "JPN": 392, "GBR": 826,
+    "ARG": 32, "AUS": 36, "BRA": 76, "CAN": 124, "FRA": 251, "IND": 699,
+    "IDN": 360, "ITA": 380, "MEX": 484, "RUS": 643, "SAU": 682, "ZAF": 710,
+    "KOR": 410, "TUR": 792,
+}
 PARTNERS = [
     (842, "USA", -77.0369, 38.9072, "United States"),
     (156, "CHN", 116.4074, 39.9042, "China"),
@@ -92,6 +180,20 @@ COASTAL = {
     ("DEU", "hamburg"): True, ("DEU", "munich"): False,
     ("JPN", "tokyo"): True, ("JPN", "nagano"): False,
     ("GBR", "liverpool"): True, ("GBR", "birmingham"): False,
+    ("ARG", "plata"): True, ("ARG", "cordoba"): False,
+    ("AUS", "melbourne"): True, ("AUS", "canberra"): False,
+    ("BRA", "janeiro"): True, ("BRA", "brasilia"): False,
+    ("CAN", "halifax"): True, ("CAN", "calgary"): False,
+    ("FRA", "nice"): True, ("FRA", "paris"): False,
+    ("IND", "chennai"): True, ("IND", "delhi"): False,
+    ("IDN", "jakarta"): True, ("IDN", "bandung"): False,
+    ("ITA", "naples"): True, ("ITA", "milan"): False,
+    ("MEX", "acapulco"): True, ("MEX", "mexico city"): False,
+    ("RUS", "krasnodar"): True, ("RUS", "moscow"): False,
+    ("SAU", "jeddah"): True, ("SAU", "riyadh"): False,
+    ("ZAF", "durban"): True, ("ZAF", "johannesburg"): False,
+    ("KOR", "ulsan"): True, ("KOR", "seoul"): False,
+    ("TUR", "istanbul"): True, ("TUR", "ankara"): False,
 }
 REQUIRED = {iso: {name for (i, name) in COASTAL if i == iso} for iso in COUNTRIES}
 FUELS = {
@@ -189,18 +291,28 @@ def _on_land(proj, grid, doc, abbrs, lon, lat, iso: str) -> int:
 
 
 def _wb(indicator: str) -> dict:
-    path = _get(f"{WB}/{indicator}?format=json&mrv=6&per_page=80", f"worldbank/{indicator}.json")
-    rows = json.loads(path.read_text())[1]
     out = {}
-    for row in rows:
-        iso = row.get("countryiso3code")
-        val = row.get("value")
-        if iso not in COUNTRIES or val is None:
-            continue
-        year = int(row["date"])
-        prev = out.get(iso)
-        if prev is None or year > prev[0]:
-            out[iso] = (year, float(val))
+    for i, group in enumerate(WB_GROUPS):
+        url = (
+            "https://api.worldbank.org/v2/country/"
+            f"{group}/indicator/{indicator}?format=json&mrv=6&per_page=80"
+        )
+        path = _get(url, f"worldbank/{indicator}_{i}.json")
+        doc = json.loads(path.read_text())
+        if not isinstance(doc, list) or len(doc) < 2 or not isinstance(doc[1], list):
+            raise SystemExit(f"World Bank {indicator} chunk {group} did not return a data page")
+        meta = doc[0] if isinstance(doc[0], dict) else {}
+        if int(meta.get("pages") or 1) != 1:
+            raise SystemExit(f"World Bank {indicator} chunk {group} was truncated; split the request")
+        for row in doc[1]:
+            iso = row.get("countryiso3code")
+            val = row.get("value")
+            if iso not in COUNTRIES or val is None:
+                continue
+            year = int(row["date"])
+            prev = out.get(iso)
+            if prev is None or year > prev[0]:
+                out[iso] = (year, float(val))
     missing = [iso for iso in COUNTRIES if iso not in out]
     if missing:
         raise SystemExit(f"World Bank {indicator} has no value for {', '.join(missing)}")
@@ -208,16 +320,23 @@ def _wb(indicator: str) -> dict:
 
 
 def _ilo() -> dict[tuple[str, str], float]:
-    path = _get(ILO, "ilo/EMP_2EMP_SEX_ECO_NB_A_2024.csv")
-    rows = list(csv.DictReader(io.StringIO(path.read_text(encoding="utf-8"))))
     out = {}
-    for row in rows:
-        if row.get("sex") != "SEX_T" or row.get("time") != "2024":
-            continue
-        val = _num(row.get("obs_value"))
-        if val is None:
-            continue
-        out[(row["ref_area"], row["classif1"])] = val
+    for i, group in enumerate(ILO_GROUPS):
+        url = (
+            "https://rplumber.ilo.org/data/indicator?id=EMP_2EMP_SEX_ECO_NB_A"
+            f"&ref_area={group}&sex=SEX_T&timefrom=2024&timeto=2024&format=.csv"
+        )
+        path = _get(url, f"ilo/EMP_2EMP_SEX_ECO_NB_A_2024_{i}.csv")
+        rows = list(csv.DictReader(io.StringIO(path.read_text(encoding="utf-8"))))
+        if not rows:
+            raise SystemExit(f"ILO returned no 2024 employment rows for {group.replace('+', ', ')}")
+        for row in rows:
+            if row.get("sex") != "SEX_T" or row.get("time") != "2024":
+                continue
+            val = _num(row.get("obs_value"))
+            if val is None:
+                continue
+            out[(row["ref_area"], row["classif1"])] = val
     return out
 
 
@@ -553,12 +672,15 @@ def _airports(proj, grid, doc, abbrs):
             if not name or kind == "closed":
                 continue
             rec = {"name": name, "lon": round(lon, 4), "lat": round(lat, 4)}
-            # OurAirports leaves Chinese, German, Japanese and British air bases as
-            # large/medium/small airports. The published name is what marks them.
+            # OurAirports leaves most air bases as large, medium or small airports.
+            # The published name is what marks them: "air base", "air force base",
+            # a Canadian "CFB …", or an RAF station. A closed field is already skipped.
             low = name.lower()
             named_base = (
-                "air base" in low or "airbase" in low or "naval air" in low
+                "air base" in low or "airbase" in low or "air force base" in low
+                or "naval air" in low
                 or low.startswith("raf ") or " raf " in low
+                or low.startswith("cfb ") or " cfb " in low
             )
             if kind == "military" or (named_base and kind not in {"heliport", "balloonport", "seaplane_base"}):
                 mil[iso].append(rec)
@@ -686,6 +808,39 @@ def _wonders():
     return out
 
 
+# Newest preview year first. A reporter that has not published that year
+# (Russia has no 2023 or 2022 goods totals in the preview) keeps the latest
+# year that does have a total. The figure is still that country's own.
+TRADE_YEARS = (2023, 2022, 2021)
+
+
+def _published_export(iso: str, code: int, piso: str):
+    for year in TRADE_YEARS:
+        url = (
+            "https://comtradeapi.un.org/public/v1/preview/C/A/HS"
+            f"?reporterCode={REPORTER[iso]}&period={year}&partnerCode={code}"
+            "&cmdCode=TOTAL&flowCode=X&motCode=0"
+        )
+        path = _get_comtrade(url, f"comtrade/{iso}_{piso}_{year}.json")
+        doc = json.loads(path.read_text())
+        data = doc.get("data") or []
+        if not data:
+            continue
+        rec = data[0]
+        val = _num(rec.get("primaryValue"))
+        if val is None:
+            for k, v in rec.items():
+                if "value" in k.lower() or k.lower().endswith("usd"):
+                    val = _num(v)
+                    if val:
+                        break
+        if not val or val <= 0:
+            continue
+        # primaryValue is US dollars, including a total under $100 million.
+        return year, val / 1e6
+    return None
+
+
 def _trade(abbrs_set: set[str]):
     out = {}
     for iso in COUNTRIES:
@@ -693,42 +848,31 @@ def _trade(abbrs_set: set[str]):
         for code, piso, lon, lat, name in PARTNERS:
             if piso == iso or piso not in abbrs_set:
                 continue
-            url = (
-                "https://comtradeapi.un.org/public/v1/preview/C/A/HS"
-                f"?reporterCode={REPORTER[iso]}&period=2023&partnerCode={code}"
-                "&cmdCode=TOTAL&flowCode=X&motCode=0"
-            )
-            path = _get_comtrade(url, f"comtrade/{iso}_{piso}_2023.json")
-            doc = json.loads(path.read_text())
-            data = doc.get("data") or []
-            if not data:
+            published = _published_export(iso, code, piso)
+            if published is None:
                 continue
-            rec = data[0]
-            val = _num(rec.get("primaryValue"))
-            if val is None:
-                for k, v in rec.items():
-                    if "value" in k.lower() or k.lower().endswith("usd"):
-                        val = _num(v)
-                        if val:
-                            break
-            if not val or val <= 0:
-                continue
-            musd = val / 1e6 if val > 1e8 else val
+            year, musd = published
             rows.append({
                 "a": iso, "b": piso, "partner": name,
                 "value_musd": round(musd, 1),
                 "from": list(CAPITAL[iso]), "to": [lon, lat], "toIso": piso,
                 "top_mode": "other",
-                "note": "Goods exports, UN Comtrade 2023. The arc is a drawing aid between capitals, not a shipping lane.",
+                "year": year,
+                "note": f"Goods exports, UN Comtrade {year}. The arc is a drawing aid between capitals, not a shipping lane.",
             })
         rows.sort(key=lambda r: r["value_musd"], reverse=True)
         kept = rows[:8]
         if not kept:
-            raise SystemExit(f"UN Comtrade returned no export totals for {iso}")
+            raise SystemExit(f"UN Comtrade returned no export totals for {iso} in {', '.join(str(y) for y in TRADE_YEARS)}")
         for i, r in enumerate(kept, start=1):
             r["rank"] = i
-        out[iso] = kept
-        print(f"    {iso}: {len(kept)} export partners, top {kept[0]['partner']} ${kept[0]['value_musd']:.0f}M")
+        years = sorted({r["year"] for r in kept})
+        label = str(years[0]) if len(years) == 1 else f"{years[0]}–{years[-1]}"
+        out[iso] = {"routes": kept, "vintage": f"UN Comtrade {label} annual goods exports"}
+        print(
+            f"    {iso}: {len(kept)} export partners, top {kept[0]['partner']} "
+            f"${kept[0]['value_musd']:.0f}M ({kept[0]['year']})"
+        )
     return out
 
 
@@ -777,10 +921,13 @@ def _nation(iso, gdp, pop, uem, table, style):
         "gdp_source": "world_bank_wdi",
         "vintage": "ILO modelled estimates for 2024 (employment); World Bank WDI, updated 2026-11-11 (population, unemployment)",
         "place_name": name,
-        "population_note": f"Residents (World Bank WDI SP.POP.TOTL, {py}).",
-        "unemployment_note": f"Unemployed ÷ labour force (World Bank WDI SL.UEM.TOTL.ZS, ILO modelled estimate, {uy}).",
+        "population_note": f"Residents of {name} (World Bank WDI SP.POP.TOTL, {py}).",
+        "unemployment_note": (
+            f"Unemployment in {name}: unemployed ÷ labour force "
+            f"(World Bank WDI SL.UEM.TOTL.ZS, ILO modelled estimate, {uy})."
+        ),
         "panel_foot": (
-            f"Source: World Bank WDI (population {py}, GDP {gy}, unemployment {uy}); "
+            f"{name}. Source: World Bank WDI (population {py}, GDP {gy}, unemployment {uy}); "
             f"ILO modelled estimates for 2024 (employment by ISIC section). {OMITTED}"
         ),
         "city_view_foot": (
@@ -894,7 +1041,7 @@ def _sources():
             "publisher": "United Nations Statistics Division",
             "homepage": "https://comtradeplus.un.org/",
             "license": "UN Comtrade terms of use",
-            "vintage": "2023 annual, HS total exports",
+            "vintage": "Annual HS total exports, latest preview year published in 2021–2023",
             "description": "Merchandise export value to selected partners. The line on the map is a drawing aid between capitals, the same kind of aid the US freight layer uses. It is not a measured route.",
             "files": files(lambda n: n.startswith("comtrade/")),
         },
@@ -970,8 +1117,8 @@ def build() -> None:
         })
         _write(iso, "wonders", {"vintage": "UNESCO World Heritage List", "wonders": wonders[iso]})
         _write(iso, "trade", {
-            "vintage": "UN Comtrade 2023 annual goods exports",
-            "routes": trade[iso],
+            "vintage": trade[iso]["vintage"],
+            "routes": trade[iso]["routes"],
             "rule": "Selected bilateral goods-export totals. Arcs are drawing aids between capitals, not measured routes. FAF5 domestic freight is a US series and is not used.",
         })
         y = nation["nation"]["yields"]

@@ -135,8 +135,8 @@ export function initPedia(data) {
     pages["About this map"] = () => `
       ${h2("pedia", "📖", "About this map")}
       <p>This is the whole Earth, drawn like a strategy game: terrain, country borders, lakes and the largest rivers.
-      Zoom into the United States, China, Germany, Japan, or the United Kingdom and that country's cities, yields, lenses and map layers appear
-      on the land itself. Zoom back out, or move to any other country, and they leave. No other country carries those statistics.</p>
+      Zoom into a G20 country and that country's cities, yields, lenses and map layers appear
+      on the land itself. Zoom back out, or move to a country outside the G20, and they leave.</p>
       <h4>How it's built</h4>
       <p>The globe is a cylindrical equal-area projection, cut along the antimeridian, divided into
       ${g.cols}×${g.rows} hexes. Each hex is ${g.radius} km from centre to corner, about
